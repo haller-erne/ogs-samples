@@ -132,7 +132,7 @@ local function ResetAlarm()
     ResetLuaAlarm("plc connection")
 end
 -------------------------------------------------------------------------------
--- Initialize the OPCUA interface and setup an onChange callback
+-- Initialize the fieldbus interface and setup an onChange callback
 -- return nil or error
 _M.init = function(section, onChange)
 
@@ -221,7 +221,7 @@ _M.poll = function()
             state.state = 10
             state.cycles = 0
             -- get the initial values
---            local rdTable, rdData, rdState = _M.h:getInputsTbl()
+            local rdTable --, rdData, rdState = _M.h:getInputsTbl()
             _M.toOGS.bytes = ''     -- force change
             _M.toOGS.line = rdTable or { Conn = {}, Cmd = {}, }
             local wrTable, wrdData, wrState = _M.getOutputsTbl()
@@ -264,7 +264,7 @@ _M.poll = function()
                             state.tAliveRcv = os.clock()
                             state.last_alive = to_ogs.line.Conn.Alive
                             if state.hasAliveAlarm then
-                                XTRACE(2, "OpcUA: Connection running again!")
+                                XTRACE(2, "PLC: Connection running again!")
                                 notifyChange(to_ogs)
                             end
                             state.hasAliveAlarm = false
@@ -283,7 +283,7 @@ _M.poll = function()
                 state.last_err = nil;
             end
 
-            -- serialize and convert to OPCUA
+            -- serialize and convert to PLC
             local to_plc = _M.toPLC                     -- get the structured data
             to_plc = to_plc or { State = {}, Info = {}, }
             local rv = _M.setOutputsTbl(to_plc.line)  -- serialize the "line" table
@@ -310,8 +310,9 @@ _M.poll = function()
                 end
             else
                 state.last_err = err
-                SetAlarm(-2, "OpcUA: PLC write error!")
-                XTRACE(2, "OpcUA: WR: Error: "..tostring(err))
+                -- TODO: show a meaningful error message (e.g. in case "com flag not set", i.e. the PLC in stop)?
+                SetAlarm(-2, "PLC: PLC write error!")
+                XTRACE(2, "PLC: WR: Error: "..tostring(err))
                 state.state = 0
             end
         end
@@ -328,8 +329,8 @@ _M.poll = function()
         -- TIMEOUT!
         if not state.hasAliveAlarm then
             state.hasAliveAlarm = true
-            XTRACE(2, "OpcUA: Alive Timeout!")
-            notifyDisconnect("OpcUA: timeout, lost connection to PLC!")
+            XTRACE(2, "PLC: Alive Timeout!")
+            notifyDisconnect("PLC: timeout, lost connection to PLC!")
         end
     end
 
@@ -352,7 +353,7 @@ end
 --      AckStarting --> AckStartFailed
 -- or   AckStarting --> AckStartedOk
 _M.SetIO_WF_AckStarting = function()    -- only reset the previous WF result signals,
-    XTRACE(16, "OPCUA: SetIO_WF_AckStarting")
+    XTRACE(16, "PLC: SetIO_WF_AckStarting")
     local os = _M.toPLC.line.State      -- do not ack the start yet (process internally first)
     os.Ack_Start        = false
     os.Ack_TypeOk       = false
@@ -363,7 +364,7 @@ _M.SetIO_WF_AckStarting = function()    -- only reset the previous WF result sig
     os.WorkflowResult   = 0
 end
 _M.SetIO_WF_AckStartFailed = function() -- Report a failed WF start and set an error code
-    XTRACE(16, "OPCUA: SetIO_WF_AckStartFailed")
+    XTRACE(16, "PLC: SetIO_WF_AckStartFailed")
     local os = _M.toPLC.line.State
     --os.FaultActive    = 1
     --os.FaultNo        = 301 -- invalid start parameter set
@@ -373,7 +374,7 @@ _M.SetIO_WF_AckStartFailed = function() -- Report a failed WF start and set an e
     os.WorkflowOk       = false
 end
 _M.SetIO_WF_AckStartedOk = function()   -- acknowledge successful WF start
-    XTRACE(16, "OPCUA: SetIO_WF_AckStartedOk")
+    XTRACE(16, "PLC: SetIO_WF_AckStartedOk")
     local os = _M.toPLC.line.State
     os.Ack_Start        = true
     os.Ack_TypeOk       = true
@@ -381,7 +382,7 @@ _M.SetIO_WF_AckStartedOk = function()   -- acknowledge successful WF start
     os.WorkflowOk       = false
 end
 _M.SetIO_WF_Paused = function()
-    XTRACE(16, "OPCUA: SetIO_WF_Paused")
+    XTRACE(16, "PLC: SetIO_WF_Paused")
     local os = _M.toPLC.line.State
     os.Ack_Start        = false
     os.Ack_TypeOk       = false
@@ -389,7 +390,7 @@ _M.SetIO_WF_Paused = function()
     os.WorkflowOk       = false
 end
 _M.SetIO_WF_Done = function(total_state)
-    XTRACE(16, "OPCUA: SetIO_WF_Done")
+    XTRACE(16, "PLC: SetIO_WF_Done")
     local os = _M.toPLC.line.State
     os.JobDone          = false
     os.JobOk            = false
@@ -402,7 +403,7 @@ _M.SetIO_WF_Done = function(total_state)
     os.WorkflowResult   = total_state
 end
 _M.SetIO_WF_Finished = function()
-    XTRACE(16, "OPCUA: SetIO_WF_Finished")
+    XTRACE(16, "PLC: SetIO_WF_Finished")
     local os = _M.toPLC.line.State
     os.Ack_Start        = false
     os.Ack_TypeOk       = false
