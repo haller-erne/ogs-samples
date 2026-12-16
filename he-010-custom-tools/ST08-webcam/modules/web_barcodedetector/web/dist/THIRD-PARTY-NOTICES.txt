@@ -1,0 +1,76 @@
+Third-Party Software Notices
+=============================
+
+Application: Barcode scanner web UI
+SBOM: /sbom.spdx.json (SPDX 2.3)
+
+This notice covers the production npm dependency tree in package-lock.json,
+excluding development dependencies and optional platform-specific packages.
+Some type-definition/helper packages below are present in npm's production
+install tree but are not emitted into the browser bundle.
+
+Bundled runtime components
+--------------------------
+
+barcode-detector 3.2.3
+  License: MIT
+  Copyright (c) 2023 Ze-Zheng Wu
+  https://github.com/Sec-ant/barcode-detector
+
+zxing-wasm 3.1.6
+  License: MIT for zxing-wasm-specific code
+  Copyright (c) 2023 Ze-Zheng Wu
+  https://github.com/Sec-ant/zxing-wasm
+
+  The reader WebAssembly also contains ZXing-C++ and the zxing-wasm C++
+  wrapper, licensed under Apache License 2.0. The embedded ZXing-C++ source
+  commit is 2c3dcfeffa7878950a58c1703c86774a428b0c91.
+  Copyright notices include Nu-book Inc., Axel Waggershauser, and Ze-Zheng Wu.
+
+Other packages in the production npm dependency tree
+----------------------------------------------------
+
+@types/emscripten 1.41.6
+  License: MIT
+  Copyright (c) Microsoft Corporation
+  https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/emscripten
+
+ type-fest 5.10.0
+  License: MIT OR CC0-1.0 (MIT license text is included below)
+  Copyright (c) Sindre Sorhus
+  https://github.com/sindresorhus/type-fest
+
+ tagged-tag 1.0.0
+  License: MIT
+  Copyright (c) Sindre Sorhus
+  https://github.com/sindresorhus/tagged-tag
+
+MIT License
+-----------
+
+Copyright (c) 2023 Ze-Zheng Wu
+Copyright (c) Microsoft Corporation
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Apache License 2.0
+------------------
+
+The full Apache License 2.0 text is provided in /licenses/Apache-2.0.txt.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Barcode Scanner</title>
+    <script type="module" crossorigin src="/web_barcodedetector/assets/index-Cvkw5YcM.js"></script>
+    <link rel="stylesheet" crossorigin href="/web_barcodedetector/assets/index-e3rrbI66.css">
+  </head>
+  <body>
+    <div id="camera-view" class="is-paused">
+      <video id="webcam" playsinline muted></video>
+      <button id="camera-toggle" type="button" aria-label="Start scanning" title="Start scanning">
+        <span class="pause-prompt" aria-hidden="true">
+          <img class="barcode-icon" src="./barcode.png" width="128" height="96" alt="" />
+          <span>Click to start barcode scanning</span>
+        </span>
+      </button>
+    </div>
+    <div id="camera-error" role="alert" hidden></div>
+    <div id="bottom-bar">
+      <div id="qr-reader-results" aria-live="polite"></div>
+      <select id="camera-select" aria-label="Select camera" title="Select camera" hidden disabled></select>
+    </div>
+  </body>
+</html>
