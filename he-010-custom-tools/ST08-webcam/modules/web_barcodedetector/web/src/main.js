@@ -7,6 +7,7 @@ const video = document.querySelector('#webcam')
 const cameraView = document.querySelector('#camera-view')
 const cameraToggle = document.querySelector('#camera-toggle')
 const cameraError = document.querySelector('#camera-error')
+const cameraSelect = document.querySelector('#camera-select')
 const divResult = document.querySelector('#qr-reader-results')
 let detectorPromise = null
 
@@ -41,7 +42,9 @@ let scanTimer = null
 let cameraGeneration = 0
 let lifecycleStarted = false
 let cameraFacingMode = 'environment'
+let selectedCameraId = ''
 let isPaused = true
+let availableCameraCount = 0
 
 function updatePlaybackState(paused) {
   isPaused = paused
@@ -49,6 +52,26 @@ function updatePlaybackState(paused) {
   const label = paused ? 'Start scanning' : 'Pause scanning'
   cameraToggle.setAttribute('aria-label', label)
   cameraToggle.title = label
+}
+
+function waitForVideoFrame() {
+  return new Promise(resolve => {
+    let completed = false
+    const finish = () => {
+      if (completed) return
+      completed = true
+      clearTimeout(timeout)
+      video.removeEventListener('loadeddata', finish)
+      resolve()
+    }
+    const timeout = setTimeout(finish, 1500)
+    video.addEventListener('loadeddata', finish, { once: true })
+    if (video.requestVideoFrameCallback) {
+      video.requestVideoFrameCallback(finish)
+    } else if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      requestAnimationFrame(finish)
+    }
+  })
 }
 
 function pauseCamera() {
@@ -63,6 +86,7 @@ function pauseCamera() {
 function stopCamera() {
   pauseCamera()
   cameraToggle.disabled = false
+  cameraSelect.disabled = availableCameraCount < 2
   if (stream) {
     stream.getTracks().forEach(track => track.stop())
     stream = null
@@ -71,6 +95,34 @@ function stopCamera() {
   cameraError.hidden = true
   cameraError.textContent = ''
   lastResult = ''
+}
+
+async function updateCameraOptions() {
+  if (!navigator.mediaDevices?.enumerateDevices) return
+  try {
+    const cameras = (await navigator.mediaDevices.enumerateDevices())
+      .filter(device => device.kind === 'videoinput')
+    availableCameraCount = cameras.length
+    if (!selectedCameraId && stream) {
+      selectedCameraId = stream.getVideoTracks()[0]?.getSettings().deviceId || ''
+    }
+    cameraSelect.replaceChildren(...cameras.map((camera, index) => {
+      const option = document.createElement('option')
+      option.value = camera.deviceId
+      option.textContent = camera.label || `Camera ${index + 1}`
+      return option
+    }))
+    cameraSelect.hidden = cameras.length < 2
+    cameraSelect.disabled = cameraToggle.disabled || cameras.length < 2
+    if (selectedCameraId && cameras.some(camera => camera.deviceId === selectedCameraId)) {
+      cameraSelect.value = selectedCameraId
+    } else if (cameras.length) {
+      selectedCameraId = cameras[0].deviceId
+      cameraSelect.value = selectedCameraId
+    }
+  } catch (error) {
+    console.warn('Unable to list cameras:', error)
+  }
 }
 
 async function scanLoop(generation) {
@@ -131,13 +183,16 @@ OGS.StartCamera = async function(facingMode) {
 async function startPlayback(previewOnly = false) {
   if (cameraToggle.disabled) return
   cameraToggle.disabled = true
+  cameraSelect.disabled = true
   cameraError.hidden = true
   cameraError.textContent = ''
   const generation = cameraGeneration
   try {
     if (!stream) {
       const newStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: cameraFacingMode }
+        video: selectedCameraId
+          ? { deviceId: { exact: selectedCameraId } }
+          : { facingMode: cameraFacingMode }
       })
       if (generation !== cameraGeneration) {
         newStream.getTracks().forEach(track => track.stop())
@@ -145,17 +200,13 @@ async function startPlayback(previewOnly = false) {
       }
       stream = newStream
       video.srcObject = stream
+      await updateCameraOptions()
+      if (generation !== cameraGeneration) return
     }
     await video.play()
     if (generation !== cameraGeneration) return
     if (previewOnly) {
-      await new Promise(resolve => {
-        if (video.requestVideoFrameCallback) {
-          video.requestVideoFrameCallback(resolve)
-        } else {
-          requestAnimationFrame(() => requestAnimationFrame(resolve))
-        }
-      })
+      await waitForVideoFrame()
       if (generation === cameraGeneration) video.pause()
       return
     }
@@ -179,7 +230,10 @@ async function startPlayback(previewOnly = false) {
       cameraError.hidden = false
     }
   } finally {
-    if (generation === cameraGeneration) cameraToggle.disabled = false
+    if (generation === cameraGeneration) {
+      cameraToggle.disabled = false
+      cameraSelect.disabled = availableCameraCount < 2
+    }
   }
 }
 
@@ -190,6 +244,20 @@ cameraToggle.addEventListener('click', () => {
     pauseCamera()
   }
 })
+
+cameraSelect.addEventListener('change', () => {
+  const wasPaused = isPaused
+  selectedCameraId = cameraSelect.value
+  pauseCamera()
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop())
+    stream = null
+  }
+  video.srcObject = null
+  startPlayback(wasPaused)
+})
+
+navigator.mediaDevices?.addEventListener?.('devicechange', updateCameraOptions)
 
 OGS.ShowScanResult = function(cmd) {
   console.log('OGS.ShowScanResult()', cmd)

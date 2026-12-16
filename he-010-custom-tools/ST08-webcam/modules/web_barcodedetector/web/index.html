@@ -18,7 +18,10 @@
       </button>
     </div>
     <div id="camera-error" role="alert" hidden></div>
-		<div id="qr-reader-results"></div>
+    <div id="bottom-bar">
+      <div id="qr-reader-results" aria-live="polite"></div>
+      <select id="camera-select" aria-label="Select camera" title="Select camera" hidden disabled></select>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

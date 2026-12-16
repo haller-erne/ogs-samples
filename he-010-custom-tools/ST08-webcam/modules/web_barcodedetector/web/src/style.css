@@ -52,17 +52,49 @@ body {
   border: 1px solid #ef4444;
 }
 
-#qr-reader-results {
+#bottom-bar {
   flex: 0 0 auto;
   max-height: 30%;
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+
+#qr-reader-results {
+  flex: 1 1 0;
+  min-width: 0;
+  max-height: 30vh;
   overflow: auto;
+  text-align: left;
   color: #213547;
   background: #f0f4f8;
   font-weight: bold;
+  border-radius: 6px;
 }
 
 #qr-reader-results:empty {
   display: none;
+}
+
+#camera-select {
+  box-sizing: border-box;
+  flex: 0 1 45%;
+  min-width: 0;
+  max-width: 45%;
+  margin-left: auto;
+  padding: 0.75rem;
+  color-scheme: dark;
+  color: #f3f4f6;
+  background: #202124;
+  border: 1px solid #5f6368;
+  border-radius: 6px;
+  font: inherit;
+}
+
+#camera-select:focus-visible {
+  outline: 3px solid #78b7ff;
+  outline-offset: 2px;
 }
 
 #camera-toggle {
