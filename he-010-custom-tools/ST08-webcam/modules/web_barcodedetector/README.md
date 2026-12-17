@@ -50,6 +50,21 @@ current_project.billboard = '/web_barcodedetector/index.html'
 current_project.logo_file = 'logo.png'
 ```
 
+### Barcode formats
+
+Configure the allowed barcode formats in Lua after loading the module and before
+the scanner view is shown:
+
+```lua
+local scanner = require('web_barcodedetector')
+scanner.config.barcodeFormats = { 'qr_code', 'data_matrix', 'code_128' }
+```
+
+These three formats are the defaults. Set a non-empty list of supported
+[barcode-detector formats](https://github.com/Sec-ant/barcode-detector/tree/v3.2.3#barcode-detector),
+for example `{ 'ean_13', 'code_128' }`, to change which codes are read. The
+setting is sent to the web view when it is shown; show it again to apply changes.
+
 ## License
 
 Copyright 2026 Haller + Erne GmbH

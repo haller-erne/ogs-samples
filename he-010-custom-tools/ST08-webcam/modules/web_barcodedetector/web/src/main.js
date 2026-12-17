@@ -9,11 +9,14 @@ const cameraToggle = document.querySelector('#camera-toggle')
 const cameraError = document.querySelector('#camera-error')
 const cameraSelect = document.querySelector('#camera-select')
 const divResult = document.querySelector('#qr-reader-results')
+const defaultBarcodeFormats = ['qr_code', 'data_matrix', 'code_128']
+let barcodeFormats = defaultBarcodeFormats
 let detectorPromise = null
 
 function getDetector() {
   if (!detectorPromise) {
-    detectorPromise = fetch(wasmUrl)
+    const formats = barcodeFormats
+    const promise = fetch(wasmUrl)
       .then(async response => {
         if (!response.ok) throw new Error(`Unable to load barcode decoder: ${response.status}`)
         const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
@@ -26,12 +29,13 @@ function getDetector() {
           const wasmBinary = await response.arrayBuffer()
           prepareZXingModule({ overrides: { wasmBinary: new Uint8Array(wasmBinary) } })
         }
-        return new BarcodeDetector({ formats: ['qr_code', 'data_matrix', 'code_128'] })
+        return new BarcodeDetector({ formats })
       })
       .catch(error => {
-        detectorPromise = null
+        if (detectorPromise === promise) detectorPromise = null
         throw error
       })
+    detectorPromise = promise
   }
   return detectorPromise
 }
@@ -189,9 +193,26 @@ OGS.sendScanData = function(decodedText, decodedResult) {
 // 3. LUA backend calls OGS.StartCamera from the OnShow handler
 // 4. Camera starts and scan loop begins
 // Note that this might to seem a bit weird, but all the events are asynchronous and don't return any return values!
-OGS.StartCamera = async function(facingMode) {
-  console.log('OGS.StartCamera()', facingMode)
+OGS.StartCamera = async function(facingMode, formats = defaultBarcodeFormats) {
+  if (!Array.isArray(formats) || formats.length === 0 || formats.some(format => typeof format !== 'string')) {
+    throw new TypeError('Barcode formats must be a non-empty array of strings')
+  }
+  console.log('OGS.StartCamera()', facingMode, formats)
   stopCamera()
+  const generation = cameraGeneration
+  const supportedFormats = await BarcodeDetector.getSupportedFormats()
+  if (generation !== cameraGeneration) return
+  const unsupportedFormats = formats.filter(format => !supportedFormats.includes(format))
+  if (unsupportedFormats.length) {
+    cameraError.textContent = `Unsupported barcode formats: ${unsupportedFormats.join(', ')}`
+    cameraError.hidden = false
+    console.error(cameraError.textContent)
+    return
+  }
+  if (JSON.stringify(formats) !== JSON.stringify(barcodeFormats)) {
+    barcodeFormats = [...formats]
+    detectorPromise = null
+  }
   cameraFacingMode = facingMode || 'environment'
   await startPlayback(true)
 }

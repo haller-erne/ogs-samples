@@ -18,6 +18,8 @@ local M = {
         url = nil,          -- URL which can be used to access the web interface
         baseDir = nil,      -- full path to folder where this Lua file resides
         htmlDir = nil,      -- full path to the HTML directory for the web interface
+        -- TODO: read the barocdeFormats from station.ini
+        barcodeFormats = { 'qr_code', 'data_matrix', 'code_128' },
     },
     OnNewBarcodeScanned = function(barcodeText) end
 }
@@ -34,7 +36,7 @@ local function OnWebViewMsg(name, cmd)
     if o and o.cmd then
         if o.cmd == 'OnShow' then
             local cameraType = 'environment'    -- camera selection: user/environment
-            Browser.ExecJS_async(name, 'OGS.StartCamera("'..cameraType..'");')
+            Browser.ExecJS_async(name, 'OGS.StartCamera('..json.encode(cameraType)..','..json.encode(M.config.barcodeFormats)..');')
         elseif o.cmd == 'OnScanData' then
             -- expect cmd = { cmd=name, decodedText: decodedText, decodedResult: decodedResult }
             if o.decodedText then
