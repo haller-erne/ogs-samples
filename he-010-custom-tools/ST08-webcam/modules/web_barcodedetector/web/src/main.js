@@ -37,6 +37,7 @@ function getDetector() {
 }
 
 let lastResult = ''
+let lastSeenAt = 0
 let stream = null
 let scanTimer = null
 let cameraGeneration = 0
@@ -81,6 +82,7 @@ function pauseCamera() {
   video.pause()
   updatePlaybackState(true)
   lastResult = ''
+  lastSeenAt = 0
 }
 
 function stopCamera() {
@@ -134,10 +136,15 @@ async function scanLoop(generation) {
       const barcodes = await detector.detect(video)
       if (generation !== cameraGeneration) return
       const barcode = barcodes[0]
-      if (barcode && barcode.rawValue !== lastResult) {
-        lastResult = barcode.rawValue
-        console.log('Scan result', barcode.rawValue, barcode)
-        OGS.sendScanData(barcode.rawValue, barcode)
+      if (barcode) {
+        lastSeenAt = Date.now()
+        if (barcode.rawValue !== lastResult) {
+          lastResult = barcode.rawValue
+          console.log('Scan result', barcode.rawValue, barcode)
+          OGS.sendScanData(barcode.rawValue, barcode)
+        }
+      } else if (lastResult && Date.now() - lastSeenAt >= 1000) {
+        lastResult = ''
       }
     }
   } catch (error) {
@@ -167,12 +174,21 @@ OGS.Emit = function(obj) {
     OGS.SendCmd(JSON.stringify(obj))
   } else {
     console.log('OGS.Send():', obj)
-    if (obj.cmd === 'OnShow') OGS.StartCamera('environment')
+    // if (obj.cmd === 'OnShow') OGS.StartCamera('environment')
   }
 }
 OGS.sendScanData = function(decodedText, decodedResult) {
   OGS.Emit({ cmd: 'OnScanData', decodedText, decodedResult })
 }
+
+// NOTE: this function is called from the LUA backend to start the camera
+// This is done after the OnShow event is emitted from the LUA backend, so the actual sequences of events
+// is:
+// 1. LUA backend emits OnShow
+// 2. OGS.onShow is called, which emits the OnShow command back to the LUA backend to indicate that the frontend is ready
+// 3. LUA backend calls OGS.StartCamera from the OnShow handler
+// 4. Camera starts and scan loop begins
+// Note that this might to seem a bit weird, but all the events are asynchronous and don't return any return values!
 OGS.StartCamera = async function(facingMode) {
   console.log('OGS.StartCamera()', facingMode)
   stopCamera()
